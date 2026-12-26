@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Appointment Booking System</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;font-family:Arial,sans-serif;background:#eef4fa;color:#263746}
+.container{max-width:1050px;margin:auto;background:#fff;padding:20px;border-radius:16px}
+header{background:linear-gradient(120deg,#087f89,#6045a2);color:white;text-align:center;padding:35px 15px;border-radius:13px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:20px 0}
+button{background:#087f89;color:white;border:0;padding:11px 16px;border-radius:7px;cursor:pointer;font-weight:bold}
+button:hover{background:#075e68}.danger{background:#c74747}
+.section{display:none;padding:22px;background:#fafdff;border-radius:12px}.section.active{display:block}
+h2{color:#087f89}form{max-width:650px;margin:auto}label{display:block;font-weight:bold;margin-top:13px}
+input,select,textarea{width:100%;padding:12px;margin-top:7px;border:1px solid #cbd6de;border-radius:7px;font:inherit}
+form button{margin-top:18px;width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:white;border:1px solid #dce6ec;padding:17px;border-radius:10px;margin:12px 0}
+.doctor{text-align:center}.doctor .emoji{font-size:42px}.notice{padding:12px;border-radius:8px;background:#e1f4e9;color:#17613b;margin:12px 0;display:none}
+.muted{color:#627382;font-size:14px}footer{text-align:center;padding:20px;color:#687987}
+@media(max-width:600px){body{padding:8px}.container{padding:10px}nav button{flex:1 1 40%}.section{padding:15px}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>🏥 Hospital Appointment Booking System</h1>
+<p>Book your doctor appointment easily</p>
+</header>
+<nav>
+<button onclick="show('register')">Register</button>
+<button onclick="show('login')">Login</button>
+<button onclick="show('doctors')">Doctors</button>
+<button onclick="show('appointment')">Book Appointment</button>
+<button onclick="show('bookings')">My Bookings</button>
+<button onclick="logout()">Logout</button>
+</nav>
+<div id="notice" class="notice" role="status"></div>
+
+<section id="register" class="section active">
+<h2>Patient Registration</h2>
+<form id="registerForm">
+<label>Full name</label><input id="regName" required>
+<label>Email</label><input id="regEmail" type="email" required>
+<label>Password (minimum 6 characters)</label><input id="regPassword" type="password" minlength="6" required>
+<label>Phone number (10 digits)</label><input id="regPhone" type="tel" pattern="[0-9]{10}" required>
+<button type="submit">Create Account</button>
+</form>
+</section>
+
+<section id="login" class="section">
+<h2>Patient Login</h2>
+<form id="loginForm">
+<label>Email</label><input id="loginEmail" type="email" required>
+<label>Password</label><input id="loginPassword" type="password" required>
+<button type="submit">Login</button>
+</form>
+<p class="muted">Register a demo account first. Login remains active for this browser tab.</p>
+</section>
+
+<section id="doctors" class="section">
+<h2>Available Doctors</h2>
+<div class="grid" id="doctorCards"></div>
+</section>
+
+<section id="appointment" class="section">
+<h2>Book an Appointment</h2>
+<form id="appointmentForm">
+<label>Patient name</label><input id="patientName" required>
+<label>Choose doctor</label><select id="doctorSelect" required><option value="">Select a doctor</option></select>
+<label>Appointment date</label><input id="appointmentDate" type="date" required>
+<label>Appointment time</label><select id="appointmentTime" required>
+<option value="">Select time</option><option>09:00 AM</option><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>02:00 PM</option><option>03:00 PM</option><option>04:00 PM</option>
+</select>
+<label>Reason for visit</label><textarea id="reason" rows="3" required></textarea>
+<button type="submit">Confirm Appointment</button>
+</form>
+</section>
+
+<section id="bookings" class="section">
+<h2>My Appointments</h2><div id="bookingList"></div>
+</section>
+
+<footer>Hospital Appointment Booking System · Educational demonstration</footer>
+</div>
+
+<script>
+const doctors = [
+ {name:"Dr. Rahul Sharma",specialty:"Cardiologist",experience:"12 years",fee:500,emoji:"👨‍⚕️"},
+ {name:"Dr. Priya Mehta",specialty:"Dermatologist",experience:"8 years",fee:400,emoji:"👩‍⚕️"},
+ {name:"Dr. Amit Kumar",specialty:"Neurologist",experience:"10 years",fee:600,emoji:"👨‍⚕️"},
+ {name:"Dr. Sneha Rao",specialty:"Pediatrician",experience:"7 years",fee:350,emoji:"👩‍⚕️"}
+];
+const read = key => {try{return JSON.parse(localStorage.getItem(key))||[]}catch{return []}};
+const write = (key,value) => localStorage.setItem(key,JSON.stringify(value));
+const currentUser = () => {try{return JSON.parse(sessionStorage.getItem("hospitalUser"))}catch{return null}};
+function notify(message){const el=document.getElementById("notice");el.textContent=message;el.style.display="block";setTimeout(()=>el.style.display="none",4000)}
+function show(id){
+ document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ if(id==="bookings") renderBookings();
+ if(id==="appointment" && currentUser()) document.getElementById("patientName").value=currentUser().name;
+}
+function renderDoctors(){
+ document.getElementById("doctorCards").innerHTML=doctors.map(d=>`<div class="card doctor"><div class="emoji">${d.emoji}</div><h3>${d.name}</h3><p>${d.specialty}</p><p>Experience: ${d.experience}</p><b>Consultation fee: ₹${d.fee}</b></div>`).join("");
+ document.getElementById("doctorSelect").innerHTML='<option value="">Select a doctor</option>'+doctors.map((d,i)=>`<option value="${i}">${d.name} — ${d.specialty} (₹${d.fee})</option>`).join("");
+}
+function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function hashPassword(password){
+ if(!crypto.subtle) throw new Error("Password hashing requires HTTPS or localhost. Open using VS Code Live Server.");
+ const bytes=new TextEncoder().encode(password);
+ const hash=await crypto.subtle.digest("SHA-256",bytes);
+ return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+document.getElementById("registerForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ try{
+  const name=document.getElementById("regName").value.trim(),email=document.getElementById("regEmail").value.trim().toLowerCase(),phone=document.getElementById("regPhone").value.trim(),password=document.getElementById("regPassword").value;
+  const users=read("hospitalUsers");
+  if(users.some(u=>u.email===email)){notify("This email is already registered. Please log in.");return;}
+  users.push({name,email,phone,passwordHash:await hashPassword(password)});write("hospitalUsers",users);
+  e.target.reset();notify("Registration successful. Please log in.");show("login");
+ }catch(err){notify(err.message||"Could not register.");}
+});
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ try{
+  const email=document.getElementById("loginEmail").value.trim().toLowerCase(),passwordHash=await hashPassword(document.getElementById("loginPassword").value);
+  const user=read("hospitalUsers").find(u=>u.email===email&&u.passwordHash===passwordHash);
+  if(!user){notify("Incorrect email or password.");return;}
+  sessionStorage.setItem("hospitalUser",JSON.stringify({name:user.name,email:user.email}));
+  e.target.reset();notify("Welcome, "+user.name+"!");show("appointment");
+ }catch(err){notify(err.message||"Login failed.");}
+});
+document.getElementById("appointmentDate").min=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+document.getElementById("appointmentForm").addEventListener("submit",e=>{
+ e.preventDefault();const user=currentUser();
+ if(!user){notify("Please log in before booking.");show("login");return;}
+ const date=document.getElementById("appointmentDate").value,doctor=doctors[Number(document.getElementById("doctorSelect").value)],time=document.getElementById("appointmentTime").value;
+ if(!doctor){notify("Please select a doctor.");return;}
+ if(date<new Date().toLocaleDateString("en-CA")){notify("Choose today or a future date.");return;}
+ const all=read("hospitalBookings");
+ if(all.some(b=>b.doctor===doctor.name&&b.date===date&&b.time===time&&b.status==="Confirmed")){notify("That doctor has already been booked for this time. Choose another slot.");return;}
+ const booking={id:"APT-"+Date.now(),email:user.email,patient:document.getElementById("patientName").value.trim(),doctor:doctor.name,specialty:doctor.specialty,fee:doctor.fee,date,time,reason:document.getElementById("reason").value.trim(),status:"Confirmed"};
+ all.push(booking);write("hospitalBookings",all);e.target.reset();notify("Appointment confirmed. Booking ID: "+booking.id);show("bookings");
+});
+function renderBookings(){
+ const user=currentUser(),target=document.getElementById("bookingList");
+ if(!user){target.innerHTML="<p>Please log in to view your appointments.</p>";return;}
+ const bookings=read("hospitalBookings").filter(b=>b.email===user.email);
+ if(!bookings.length){target.innerHTML="<p>No appointments yet. Book an appointment to see it here.</p>";return;}
+ target.innerHTML=bookings.map(b=>`<div class="card"><h3>${escapeHTML(b.doctor)}</h3><p><b>Booking ID:</b> ${escapeHTML(b.id)}</p><p><b>Patient:</b> ${escapeHTML(b.patient)}</p><p><b>Specialization:</b> ${escapeHTML(b.specialty)}</p><p><b>Date & time:</b> ${escapeHTML(b.date)} · ${escapeHTML(b.time)}</p><p><b>Reason:</b> ${escapeHTML(b.reason)}</p><p><b>Fee:</b> ₹${b.fee}</p><p><b>Status:</b> ${escapeHTML(b.status)}</p>${b.status==="Confirmed"?`<button class="danger" onclick="cancelBooking('${b.id}')">Cancel appointment</button>`:""}</div>`).join("");
+}
+function cancelBooking(id){
+ if(!confirm("Cancel this appointment?"))return;
+ const bookings=read("hospitalBookings"),booking=bookings.find(b=>b.id===id),user=currentUser();
+ if(!booking||!user||booking.email!==user.email)return;
+ booking.status="Cancelled";write("hospitalBookings",bookings);renderBookings();notify("Appointment cancelled.");
+}
+function logout(){sessionStorage.removeItem("hospitalUser");notify("Logged out.");show("login");}
+renderDoctors();
+</script>
+</body>
+</html>
